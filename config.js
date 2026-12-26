@@ -1,2 +1,2 @@
 // วางลิงก์ Web app (ลงท้าย /exec) ระหว่างเครื่องหมาย ' '
-const API_URL = 'https://script.google.com/macros/s/AKfycbwxB5_oQBpid7qVwSr-VvJaXyTzQhJ6k8y27c4mBQcP9V7RI2cujVq6Othdi5G4O7_3/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbxm1TJCglF-fz-_S6qjWD4mhQNSI2QCAdtDSq1Jyl_D4N2UCGiHbxCN71J7TFEkLECM/exec';

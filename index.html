@@ -1,0 +1,35 @@
+<!doctype html><html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ภาพสำรวจ FL69</title><meta name="theme-color" content="#0b4f6c">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#eef4f6;color:#10242e;padding-bottom:env(safe-area-inset-bottom)}
+header{background:#0b4f6c;color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0}
+h1{font-size:19px;margin:0}main{padding:12px;max-width:640px;margin:auto}
+input,select,button,.btn{font:inherit;min-height:50px;width:100%;border-radius:10px;border:1px solid #9fb6c0;padding:8px 12px;margin:4px 0;background:#fff;color:inherit}
+.btn{display:flex;align-items:center;justify-content:center;font-weight:700}.main{background:#ffc83d;border-color:#ffc83d;min-height:72px;font-size:20px}
+.house{text-align:left;border-left:8px solid #9fb6c0}.house.has{border-left-color:#e08a00}
+small{display:block;color:#4d6570}header small{color:#cfe3eb}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0;background:#fff;border-radius:10px;overflow:hidden}
+img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}figcaption{padding:6px;font-size:14px}figure button{min-height:40px;color:#a3201a}
+[hidden]{display:none!important}
+</style></head><body>
+<header><h1>ภาพสำรวจความเสียหาย</h1><small id="status"></small></header>
+<main>
+<section id="list">
+ <input id="who" placeholder="ชื่อผู้สำรวจ">
+ <input id="q" type="search" placeholder="ค้นหาชื่อ บ้านเลขที่ หรือรหัสคำร้อง">
+ <select id="moo"></select><div id="houses"></div>
+ <details><summary class="btn">เพิ่มบ้าน</summary>
+  <input id="nId" placeholder="รหัสคำร้อง (ถ้ามี)"><input id="nName" placeholder="ชื่อเจ้าของบ้าน">
+  <input id="nNo" placeholder="บ้านเลขที่"><input id="nMoo" inputmode="numeric" placeholder="หมู่ที่">
+  <button id="add">บันทึกบ้านนี้</button></details>
+</section>
+<section id="house" hidden>
+ <button id="back">กลับไปรายชื่อบ้าน</button><h2 id="title"></h2>
+ <select id="type"><option>หน้าบ้านเห็นเลขที่</option><option>ระดับคราบน้ำ</option><option>โครงสร้างบ้าน</option><option>ทรัพย์สินเสียหาย</option><option>อื่นๆ</option></select>
+ <label class="btn main">ถ่ายรูป<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+ <label class="btn">เลือกจากอัลบั้ม<input id="alb" type="file" accept="image/*" multiple hidden></label>
+ <small id="msg" role="status"></small><div id="photos" class="grid"></div>
+</section>
+</main><script src="app.js"></script></body></html>

@@ -166,11 +166,11 @@ async function gallery(from) {
   }
 }
 // ===== หน้าดูรูป =====
-let nextFrom = null, index = 0, angle = 0, loadingMore = false;
+let nextFrom = null, index = 0, angle = 0, zoom = 1, panX = 0, panY = 0, loadingMore = false;
 const figures = () => [...document.querySelectorAll('#mine figure, #sent figure')];
 const slides = () => [...$('track').children];
 function slide(p) {
-  const d = el('div', 'slide'), img = el('img'); d.photo = p; img.src = p.full || p.src; img.alt = 'ภาพความเสียหาย';
+  const d = el('div', 'slide'), img = el('img'); d.photo = p; img.draggable = false; img.src = p.full || p.src; img.alt = 'ภาพความเสียหาย';
   d.append(img); if (!p.full) d.append(el('i', 'spin'));
   return d;
 }
@@ -179,26 +179,68 @@ function openViewer(id) {
   history.pushState({ viewer: 1 }, '');
   $('viewer').hidden = false; $('track').replaceChildren(...list.map(slide));
   index = Math.max(0, list.findIndex(p => p.id === id));
-  $('track').scrollLeft = index * $('track').clientWidth; show();
+  thumbs(); place(false); show(); loadRest();
 }
-function rotate() {
+function apply() {
   const d = slides()[index]; if (!d) return;
   const img = d.querySelector('img'), turned = angle % 180 !== 0;
   const k = turned ? Math.min(d.clientWidth / img.clientHeight, d.clientHeight / img.clientWidth) : 1;
-  img.style.transform = angle ? 'rotate(' + angle + 'deg) scale(' + k + ')' : '';
-  $('vsave').hidden = !(angle % 360) || !d.photo.mine;
+  // จำกัดการเลื่อนไม่ให้ภาพหลุดขอบจอ
+  const w = (turned ? img.clientHeight : img.clientWidth) * k * zoom, h = (turned ? img.clientWidth : img.clientHeight) * k * zoom;
+  const mx = Math.max(0, (w - d.clientWidth) / 2), my = Math.max(0, (h - d.clientHeight) / 2);
+  panX = Math.max(-mx, Math.min(mx, panX)); panY = Math.max(-my, Math.min(my, panY));
+  img.style.transform = 'translate(' + panX + 'px,' + panY + 'px) rotate(' + angle + 'deg) scale(' + (k * zoom) + ')';
 }
-async function show() {
-  const all_ = slides(), d = all_[index]; if (!d) return;
-  $('vnum').textContent = (index + 1) + ' / ' + all_.length;
-  $('vcap').textContent = d.photo.cap + (d.photo.mine ? '' : ' · บันทึกการแก้ไขได้เฉพาะผู้ส่ง');
-  angle = 0; all_.forEach(x => x.querySelector('img').style.transform = ''); $('vsave').hidden = true;
-  [d, all_[index + 1], all_[index - 1]].forEach(loadFull);
-  if (index === all_.length - 1 && nextFrom !== null && !loadingMore) {
-    loadingMore = true; await gallery(nextFrom); loadingMore = false;
+function rotate() {
+  zoom = 1; panX = panY = 0; apply();
+  const d = slides()[index]; $('vsave').hidden = !(angle % 360) || !d.photo.mine;
+}
+// ซูมโดยให้จุดใต้เมาส์หรือนิ้วอยู่ที่เดิม
+function zoomTo(z, x, y) {
+  const r = $('track').getBoundingClientRect(), px = x - r.left - r.width / 2, py = y - r.top - r.height / 2;
+  z = Math.max(1, Math.min(6, z));
+  panX = px - (px - panX) * z / zoom; panY = py - (py - panY) * z / zoom; zoom = z;
+  if (zoom === 1) panX = panY = 0;
+  apply();
+}
+const place = smooth => $('track').scrollTo({ left: index * $('track').clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+function go(i) {
+  const n = Math.max(0, Math.min(slides().length - 1, i)), changed = n !== index;
+  index = n; place(true); if (changed) show();
+}
+function thumbs() {
+  $('thumbs').replaceChildren(...slides().map((d, i) => {
+    const b = el('button'), img = el('img'); img.src = d.photo.src; img.alt = 'รูปที่ ' + (i + 1);
+    b.append(img); b.onclick = () => go(i); return b;
+  }));
+  mark();
+}
+function mark() {
+  const list = [...$('thumbs').children];
+  list.forEach((b, i) => b.classList.toggle('on', i === index));
+  if (list[index]) list[index].scrollIntoView({ inline: 'center', block: 'nearest' });
+  $('thumbs').hidden = list.length < 2;
+  $('vnum').textContent = (index + 1) + ' / ' + slides().length;
+  $('prev').disabled = index === 0; $('next').disabled = index === slides().length - 1;
+}
+// โหลดรูปย่อชุดที่เหลือ เพื่อให้กระโดดไปรูปท้ายๆ ได้
+async function loadRest() {
+  if (loadingMore) return;
+  loadingMore = true;
+  while (!$('viewer').hidden && nextFrom !== null) {
+    const from = nextFrom; await gallery(from);
+    if (nextFrom === from) break;
     const have = new Set(slides().map(x => x.photo.id));
-    if (!$('viewer').hidden) { $('track').append(...figures().map(f => f.photo).filter(p => !have.has(p.id)).map(slide)); $('vnum').textContent = (index + 1) + ' / ' + slides().length; }
+    if (!$('viewer').hidden) { $('track').append(...figures().map(f => f.photo).filter(p => !have.has(p.id)).map(slide)); thumbs(); }
   }
+  loadingMore = false;
+}
+function show() {
+  const all_ = slides(), d = all_[index]; if (!d) return;
+  $('vcap').textContent = d.photo.cap + (d.photo.mine ? '' : ' · บันทึกการแก้ไขได้เฉพาะผู้ส่ง');
+  angle = 0; zoom = 1; panX = panY = 0; all_.forEach(x => x.querySelector('img').style.transform = ''); $('vsave').hidden = true;
+  [d, all_[index + 1], all_[index - 1]].forEach(loadFull);
+  mark();
 }
 async function loadFull(d) {
   const p = d && d.photo; if (!p || p.full || d.busy) return;
@@ -228,7 +270,7 @@ async function saveRotation() {
     } else await api({ action: 'replace', req: house.id, photoId: p.id, data: await toBase64(data) });
     const url = URL.createObjectURL(new Blob([data], { type: 'image/jpeg' }));
     figures().filter(f => f.photo.id === p.id).forEach(f => { f.photo.src = f.photo.full = url; f.querySelector('img').src = url; });
-    Object.assign(p, { id, src: url, full: url }); img.src = url; await img.decode();
+    Object.assign(p, { id, src: url, full: url }); img.src = url; await img.decode(); thumbs();
     angle = 0; rotate();
     await load(); renderPending(); send();
     $('vcap').textContent = '✓ บันทึกแล้ว';
@@ -238,7 +280,44 @@ async function saveRotation() {
 $('vrot').onclick = () => { angle += 90; rotate(); };
 $('vsave').onclick = saveRotation;
 $('vclose').onclick = () => history.back();
-$('track').onscroll = () => { const i = Math.round($('track').scrollLeft / $('track').clientWidth); if (i !== index) { index = i; show(); } };
+$('prev').onclick = () => go(index - 1); $('next').onclick = () => go(index + 1);
+addEventListener('keydown', e => {
+  if ($('viewer').hidden) return;
+  if (e.key === 'ArrowLeft') go(index - 1); else if (e.key === 'ArrowRight') go(index + 1); else if (e.key === 'Escape') history.back();
+});
+addEventListener('resize', () => { if (!$('viewer').hidden) { place(false); apply(); } });
+$('track').addEventListener('wheel', e => { e.preventDefault(); zoomTo(zoom * Math.exp(-e.deltaY * 0.002), e.clientX, e.clientY); }, { passive: false });
+
+// ลาก ปัด บีบสองนิ้ว และแตะสองครั้ง ใช้ได้ทั้งเมาส์และนิ้ว
+const touches = new Map();
+let start_ = null, pinch = null, lastTap = 0, pinched = false;
+const spread = () => { const [a, b] = [...touches.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+const smooth = on => { const d = slides()[index]; if (d) d.querySelector('img').style.transition = on ? '' : 'none'; };
+$('track').onpointerdown = e => {
+  if (e.button > 0) return;
+  $('track').setPointerCapture(e.pointerId); touches.set(e.pointerId, { x: e.clientX, y: e.clientY }); smooth(false);
+  if (touches.size === 1) { start_ = { x: e.clientX, y: e.clientY }; pinched = false; }
+  else if (touches.size === 2) { pinch = spread(); pinched = true; place(false); }
+};
+$('track').onpointermove = e => {
+  const old = touches.get(e.pointerId); if (!old) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (touches.size === 2) {
+    const now = spread();
+    panX += now.x - pinch.x; panY += now.y - pinch.y;
+    zoomTo(zoom * now.d / (pinch.d || 1), now.x, now.y); pinch = now;
+  } else if (zoom > 1) { panX += e.clientX - old.x; panY += e.clientY - old.y; apply(); }
+  else if (!pinched) $('track').scrollLeft = index * $('track').clientWidth - (e.clientX - start_.x);
+};
+$('track').onpointerup = $('track').onpointercancel = e => {
+  if (!touches.delete(e.pointerId) || touches.size) return;
+  smooth(true);
+  const dx = e.clientX - start_.x, moved = Math.hypot(dx, e.clientY - start_.y) > 8;
+  if (!moved && !pinched && e.type === 'pointerup') {
+    if (Date.now() - lastTap < 300) { zoomTo(zoom > 1 ? 1 : 2.5, e.clientX, e.clientY); lastTap = 0; } else lastTap = Date.now();
+  }
+  if (zoom === 1) go(!pinched && Math.abs(dx) > 50 ? index + (dx < 0 ? 1 : -1) : index);
+};
 
 function open_(h) {
   if (!cur) history.pushState({ house: 1 }, '');

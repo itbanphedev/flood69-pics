@@ -35,11 +35,11 @@ function showList() {
   $('houses').replaceChildren(...rows.map(h => {
     const n = photos.filter(p => p.houseId === h.id).length;
     const b = el('button', 'บ้านเลขที่ ' + h.no + ' หมู่ ' + h.moo, 'house' + (n ? ' has' : ''));
-    b.append(el('small', [h.name, h.ref].filter(Boolean).join(', ')), el('small', n ? 'รอส่ง ' + n + ' รูป' : 'ยังไม่ถ่าย'));
+    b.append(el('small', [h.name, h.ref, h.phone].filter(Boolean).join(', ')), el('small', [n ? 'รอส่ง ' + n + ' รูป' : '', h.sent ? 'ส่งแล้ว ' + h.sent + ' รูป' : '', !h.srv ? 'บ้านทดลอง ส่งไม่ได้' : ''].filter(Boolean).join(', ') || 'ยังไม่ถ่าย'));
     b.onclick = () => { cur = h; $('msg').textContent = ''; startGps(); showHouse(); scrollTo(0, 0); };
     return b;
   }));
-  if (!rows.length) $('houses').append(el('p', houses.length ? 'ไม่พบบ้านตามคำค้น' : 'ยังไม่มีรายชื่อบ้าน กด "เพิ่มบ้าน" เพื่อเริ่มทดลอง'));
+  if (!rows.length) $('houses').append(el('p', houses.length ? 'ไม่พบบ้านตามคำค้น' : 'ยังไม่มีรายชื่อบ้าน กด "โหลดรายชื่อบ้าน"'));
 }
 
 function showHouse() {
@@ -48,9 +48,9 @@ function showHouse() {
   urls.forEach(URL.revokeObjectURL); urls = [];
   $('photos').replaceChildren(...photos.filter(p => p.houseId === cur.id).map(p => {
     const f = el('figure'), img = el('img'), del = el('button', 'ลบรูป');
-    img.src = URL.createObjectURL(new Blob([p.data], { type: 'image/jpeg' })); urls.push(img.src); img.alt = p.type;
+    img.src = URL.createObjectURL(new Blob([p.data], { type: 'image/jpeg' })); urls.push(img.src); img.alt = 'ภาพความเสียหาย';
     del.onclick = async () => { if (confirm('ลบรูปนี้ออกจากเครื่อง?')) { await write('photos', s => s.delete(p.id)); load(); } };
-    f.append(img, el('figcaption', p.type + (p.lat ? ', มีพิกัด' : ', ไม่มีพิกัด')), del);
+    f.append(img, el('figcaption', p.lat ? 'มีพิกัด' : 'ไม่มีพิกัด'), del);
     return f;
   }));
 }
@@ -77,7 +77,7 @@ async function shrink(file) {
 }
 
 async function addFiles(input, fromCamera) {
-  const files = [...input.files], house = cur, type = $('type').value;
+  const files = [...input.files], house = cur;
   input.value = '';
   let ok = 0, bad = 0;
   $('msg').textContent = 'กำลังบันทึกรูป...';
@@ -86,7 +86,7 @@ async function addFiles(input, fromCamera) {
       const data = await shrink(file);
       // พิกัดบันทึกเฉพาะรูปที่ถ่ายตอนนี้ รูปจากอัลบั้มอาจถ่ายที่อื่น
       const g = fromCamera && pos && Date.now() - pos.timestamp < 120000 ? pos.coords : null;
-      await write('photos', s => s.put({ id: uid(), houseId: house.id, type, data, by: $('who').value.trim(),
+      await write('photos', s => s.put({ id: uid(), houseId: house.id, data, by: $('who').value.trim(),
         takenAt: fromCamera ? Date.now() : file.lastModified, fromCamera,
         lat: g && g.latitude, lng: g && g.longitude, acc: g && g.accuracy }));
       ok++;
@@ -96,13 +96,61 @@ async function addFiles(input, fromCamera) {
   $('msg').textContent = 'บันทึกในเครื่องแล้ว ' + ok + ' รูป' + (bad ? ' ไม่สำเร็จ ' + bad + ' รูป ลองถ่ายใหม่' : '');
 }
 
-$('add').onclick = async () => {
-  const no = $('nNo').value.trim(), moo = $('nMoo').value.trim();
-  if (!no || !moo) return alert('กรอกบ้านเลขที่และหมู่ที่');
-  await write('houses', s => s.put({ id: uid(), ref: $('nId').value.trim(), name: $('nName').value.trim(), no, moo }));
-  ['nId', 'nName', 'nNo', 'nMoo'].forEach(i => $(i).value = '');
-  load();
-};
+async function api(body) {
+  const url = $('url').value.trim(), code = $('code').value;
+  if (!url || !code) { $('cfg').open = true; throw new Error('กรอกลิงก์และรหัสในตั้งค่าการเชื่อมต่อก่อน'); }
+  let out;
+  try { out = await (await fetch(url, { method: 'POST', body: JSON.stringify({ ...body, code }), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined })).json(); }
+  catch (e) { throw new Error('เชื่อมต่อไม่ได้ ตรวจสัญญาณหรือลิงก์ แล้วลองใหม่'); }
+  if (!out.ok && !out.skip) throw new Error(out.message);
+  return out;
+}
+
+const toBase64 = buf => new Promise((ok, no) => {
+  const r = new FileReader(); r.onload = () => ok(r.result.split(',')[1]); r.onerror = () => no(r.error);
+  r.readAsDataURL(new Blob([buf]));
+});
+
+let busy = false;
+async function job(fn) {
+  if (busy) return;
+  busy = true; $('send').disabled = $('pull').disabled = true;
+  try { await fn(); } catch (e) { $('net').textContent = e.message; }
+  busy = false; $('send').disabled = $('pull').disabled = false;
+  await load();
+}
+
+$('pull').onclick = () => job(async () => {
+  $('net').textContent = 'กำลังโหลดรายชื่อบ้าน...';
+  const list = (await api({ action: 'list' })).houses;
+  const keep = new Set(photos.map(p => p.houseId));
+  await write('houses', s => {
+    houses.filter(h => !keep.has(h.id)).forEach(h => s.delete(h.id));
+    list.forEach(h => s.put({ ...h, srv: true }));
+  });
+  $('net').textContent = 'โหลดแล้ว ' + list.length + ' หลัง';
+});
+
+$('send').onclick = () => job(async () => {
+  const todo = photos.filter(p => houses.some(h => h.id === p.houseId && h.srv));
+  let done = 0, skipped = 0;
+  for (const p of todo) {
+    $('net').textContent = 'กำลังส่ง ' + (done + skipped + 1) + ' จาก ' + todo.length + ' อย่าเพิ่งปิดแอป';
+    const { data, houseId, id, ...info } = p;
+    const out = await api({ action: 'upload', req: houseId, photoId: id, data: await toBase64(data), ...info });
+    if (out.skip) { skipped++; continue; }
+    const h = houses.find(x => x.id === houseId); h.sent = (h.sent || 0) + 1;
+    await write('houses', s => s.put(h));
+    await write('photos', s => s.delete(id));
+    done++;
+  }
+  $('net').textContent = 'ส่งสำเร็จ ' + done + ' รูป' + (skipped ? ', ไม่พบคำร้องในระบบ ' + skipped + ' รูป (ยังเก็บไว้ในเครื่อง)' : '');
+});
+
+['url', 'code'].forEach(k => {
+  try { $(k).value = localStorage.getItem(k) || ''; } catch (e) {}
+  $(k).onchange = () => { try { localStorage.setItem(k, $(k).value.trim()); } catch (e) {} };
+});
 $('back').onclick = () => { cur = null; stopGps(); load(); };
 $('cam').onchange = e => addFiles(e.target, true);
 $('alb').onchange = e => addFiles(e.target, false);

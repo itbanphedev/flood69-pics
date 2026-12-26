@@ -17,17 +17,15 @@ img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}figcaption{paddin
 <header><h1>ภาพสำรวจความเสียหาย</h1><small id="status"></small></header>
 <main>
 <section id="list">
+ <button id="send" class="main">ส่งรูปที่ค้าง</button><button id="pull">โหลดรายชื่อบ้าน</button><small id="net" role="status"></small>
  <input id="who" placeholder="ชื่อผู้สำรวจ">
  <input id="q" type="search" placeholder="ค้นหาชื่อ บ้านเลขที่ หรือรหัสคำร้อง">
  <select id="moo"></select><div id="houses"></div>
- <details><summary class="btn">เพิ่มบ้าน</summary>
-  <input id="nId" placeholder="รหัสคำร้อง (ถ้ามี)"><input id="nName" placeholder="ชื่อเจ้าของบ้าน">
-  <input id="nNo" placeholder="บ้านเลขที่"><input id="nMoo" inputmode="numeric" placeholder="หมู่ที่">
-  <button id="add">บันทึกบ้านนี้</button></details>
+ <details id="cfg"><summary class="btn">ตั้งค่าการเชื่อมต่อ</summary>
+  <input id="url" type="url" placeholder="ลิงก์ Web app (ลงท้าย /exec)"><input id="code" type="password" placeholder="รหัสเข้าแอป"></details>
 </section>
 <section id="house" hidden>
  <button id="back">กลับไปรายชื่อบ้าน</button><h2 id="title"></h2>
- <select id="type"><option>หน้าบ้านเห็นเลขที่</option><option>ระดับคราบน้ำ</option><option>โครงสร้างบ้าน</option><option>ทรัพย์สินเสียหาย</option><option>อื่นๆ</option></select>
  <label class="btn main">ถ่ายรูป<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
  <label class="btn">เลือกจากอัลบั้ม<input id="alb" type="file" accept="image/*" multiple hidden></label>
  <small id="msg" role="status"></small><div id="photos" class="grid"></div>

@@ -112,7 +112,7 @@ function renderPending() {
   $('mine').replaceChildren(...pending(cur.id).map(p => {
     const f = el('figure'), img = el('img'), del = icon('del', 'trash-2');
     img.src = URL.createObjectURL(new Blob([p.data], { type: 'image/jpeg' })); urls.push(img.src);
-    img.onclick = () => view(img.src);
+    f.photo = { id: p.id, src: img.src, full: img.src, cap: 'รอส่ง', mine: true }; img.onclick = () => openViewer(p.id);
     del.onclick = async () => {
       if (!await ask('ลบรูปนี้?')) return;
       const now = (await all('photos')).find(x => x.id === p.id);
@@ -127,11 +127,8 @@ function renderPending() {
 const drop = id => document.querySelectorAll('[data-id="' + id + '"]').forEach(x => x.remove());
 function sentCard(h, p) {
   const f = el('figure'), img = el('img'); f.dataset.id = p.id; img.src = p.src; img.alt = 'ภาพความเสียหาย';
-  img.onclick = async () => {
-    view('');
-    try { const full = (await api({ action: 'photo', req: h.id, photoId: p.id })).src; if (!$('viewer').hidden) view(full); }
-    catch (e) { $('viewer').hidden = true; warn(e.message); }
-  };
+  f.photo = { id: p.id, src: p.src, full: String(p.src).startsWith('blob:') ? p.src : null, cap: (p.by || 'ไม่ระบุชื่อ') + ' · ' + p.time, mine: p.mine };
+  img.onclick = () => openViewer(p.id);
   f.append(img, el('figcaption', '', (p.by || 'ไม่ระบุชื่อ') + ' · ' + p.time));
   if (p.mine) {
     const del = icon('del', 'trash-2');
@@ -151,7 +148,7 @@ function sentCard(h, p) {
 }
 
 async function gallery(from) {
-  const h = cur, box = $('sent');
+  const h = cur, box = $('sent'); nextFrom = null;
   if (!from) box.replaceChildren();
   $('more').replaceChildren(spin('กำลังโหลดรูป...'));
   try {
@@ -159,7 +156,7 @@ async function gallery(from) {
     if (cur !== h) return;
     r.items.forEach(p => { drop(p.id); box.append(sentCard(h, p)); });
     h.sent = r.total; await write('houses', s => s.put(h));
-    const next = from + r.items.length, more = el('button', 'wide', 'ดูเพิ่มเติม');
+    const next = from + r.items.length; nextFrom = next < r.total ? next : null; const more = el('button', 'wide', 'ดูเพิ่มเติม');
     more.onclick = () => gallery(next);
     $('more').replaceChildren(...(next < r.total ? [more] : r.total ? [] : [el('p', '', 'ยังไม่มีรูปในระบบ')]));
   } catch (e) {
@@ -168,7 +165,80 @@ async function gallery(from) {
     $('more').replaceChildren(again);
   }
 }
-function view(src) { $('viewer').hidden = false; $('full').hidden = !src; $('full').src = src; $('viewSpin').hidden = !!src; }
+// ===== หน้าดูรูป =====
+let nextFrom = null, index = 0, angle = 0, loadingMore = false;
+const figures = () => [...document.querySelectorAll('#mine figure, #sent figure')];
+const slides = () => [...$('track').children];
+function slide(p) {
+  const d = el('div', 'slide'), img = el('img'); d.photo = p; img.src = p.full || p.src; img.alt = 'ภาพความเสียหาย';
+  d.append(img); if (!p.full) d.append(el('i', 'spin'));
+  return d;
+}
+function openViewer(id) {
+  const list = figures().map(f => f.photo);
+  history.pushState({ viewer: 1 }, '');
+  $('viewer').hidden = false; $('track').replaceChildren(...list.map(slide));
+  index = Math.max(0, list.findIndex(p => p.id === id));
+  $('track').scrollLeft = index * $('track').clientWidth; show();
+}
+function rotate() {
+  const d = slides()[index]; if (!d) return;
+  const img = d.querySelector('img'), turned = angle % 180 !== 0;
+  const k = turned ? Math.min(d.clientWidth / img.clientHeight, d.clientHeight / img.clientWidth) : 1;
+  img.style.transform = angle ? 'rotate(' + angle + 'deg) scale(' + k + ')' : '';
+  $('vsave').hidden = !(angle % 360) || !d.photo.mine;
+}
+async function show() {
+  const all_ = slides(), d = all_[index]; if (!d) return;
+  $('vnum').textContent = (index + 1) + ' / ' + all_.length;
+  $('vcap').textContent = d.photo.cap + (d.photo.mine ? '' : ' · บันทึกการแก้ไขได้เฉพาะผู้ส่ง');
+  angle = 0; all_.forEach(x => x.querySelector('img').style.transform = ''); $('vsave').hidden = true;
+  [d, all_[index + 1], all_[index - 1]].forEach(loadFull);
+  if (index === all_.length - 1 && nextFrom !== null && !loadingMore) {
+    loadingMore = true; await gallery(nextFrom); loadingMore = false;
+    const have = new Set(slides().map(x => x.photo.id));
+    if (!$('viewer').hidden) { $('track').append(...figures().map(f => f.photo).filter(p => !have.has(p.id)).map(slide)); $('vnum').textContent = (index + 1) + ' / ' + slides().length; }
+  }
+}
+async function loadFull(d) {
+  const p = d && d.photo; if (!p || p.full || d.busy) return;
+  d.busy = true;
+  try {
+    p.full = (await api({ action: 'photo', req: cur.id, photoId: p.id })).src;
+    const img = d.querySelector('img'); img.src = p.full; await img.decode();
+    d.querySelector('.spin').remove();
+  } catch (e) { d.busy = false; if (slides()[index] === d) $('vcap').textContent = 'โหลดรูปเต็มไม่ได้ ปัดกลับมาเพื่อลองใหม่'; }
+}
+async function saveRotation() {
+  const d = slides()[index], p = d.photo, img = d.querySelector('img'), deg = angle % 360, house = cur;
+  if (!p.full) return warn('รอให้รูปโหลดเสร็จก่อน');
+  $('vsave').disabled = true; $('vsave').replaceChildren(el('i', 'spin'));
+  try {
+    await img.decode();
+    const c = document.createElement('canvas'), w = img.naturalWidth, h = img.naturalHeight;
+    c.width = deg % 180 ? h : w; c.height = deg % 180 ? w : h;
+    const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(img, -w / 2, -h / 2);
+    const data = await (await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9))).arrayBuffer();
+    const rec = (await all('photos')).find(r => r.id === p.id);
+    let id = p.id;
+    if (rec && !rec.started) await write('photos', s => s.put({ ...rec, data }));
+    else if (rec) {   // เริ่มส่งไปแล้ว: ยกเลิกรูปเดิม แล้วส่งรูปใหม่แทน
+      id = uid();
+      await write('photos', s => { s.put({ ...rec, cancel: true }); s.put({ ...rec, id, data, started: false }); });
+    } else await api({ action: 'replace', req: house.id, photoId: p.id, data: await toBase64(data) });
+    const url = URL.createObjectURL(new Blob([data], { type: 'image/jpeg' }));
+    figures().filter(f => f.photo.id === p.id).forEach(f => { f.photo.src = f.photo.full = url; f.querySelector('img').src = url; });
+    Object.assign(p, { id, src: url, full: url }); img.src = url; await img.decode();
+    angle = 0; rotate();
+    await load(); renderPending(); send();
+    $('vcap').textContent = '✓ บันทึกแล้ว';
+  } catch (e) { warn(e.message); }
+  $('vsave').disabled = false; $('vsave').textContent = 'บันทึกภาพ';
+}
+$('vrot').onclick = () => { angle += 90; rotate(); };
+$('vsave').onclick = saveRotation;
+$('vclose').onclick = () => history.back();
+$('track').onscroll = () => { const i = Math.round($('track').scrollLeft / $('track').clientWidth); if (i !== index) { index = i; show(); } };
 
 function open_(h) {
   if (!cur) history.pushState({ house: 1 }, '');
@@ -291,8 +361,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && db
   await pull(); send();
 };
 $('back').onclick = () => history.back();
-onpopstate = () => { if (!cur) return; cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
-$('viewer').onclick = () => $('viewer').hidden = true;
+onpopstate = () => { if (!$('viewer').hidden) { $('viewer').hidden = true; return; } if (!cur) return; cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
+
 addEventListener('online', () => { send(); pull(); }); addEventListener('offline', render);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 start().catch(e => warn('เปิดแอปไม่สำเร็จ: ' + e.message));

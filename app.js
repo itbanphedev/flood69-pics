@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-let db, houses = [], photos = [], cur = null, filter = 'all', mode = 'all', pos = null, watch = null, stream = null, sending = false, note = '', urls = [];
+let db, houses = [], photos = [], cur = null, filter = 'all', mode = 'all', toast = '', toastTimer, pos = null, watch = null, stream = null, sending = false, note = '', urls = [];
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
 let code = '';
 const device = () => { let d = store('dev'); if (!d) { d = uid() + uid(); store('dev', d); } return d; };
@@ -47,13 +47,31 @@ async function api(body) {
   return out;
 }
 
+function say(text) {
+  toast = text; clearTimeout(toastTimer); render();
+  $('bar').animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 300);
+  toastTimer = setTimeout(() => { toast = ''; render(); }, 5000);
+}
+async function retry() {
+  $('retry').disabled = true; say('กำลังตรวจสัญญาณ...'); $('barSpin').hidden = false;
+  await new Promise(ok => setTimeout(ok, 800));
+  if (!navigator.onLine) say('ยังส่งไม่ได้ เพราะไม่มีสัญญาณ รูปยังอยู่ในเครื่อง ไม่หาย');
+  else {
+    toast = ''; await send();
+    say(note || (photos.length ? 'ยังส่งไม่ครบ กรุณาลองอีกครั้ง' : '✓ ส่งครบแล้ว'));
+  }
+  $('retry').disabled = false;
+}
+
 async function load() { houses = await all('houses'); photos = await all('photos'); render(); }
 const pending = id => photos.filter(p => p.houseId === id && !p.cancel);
 
 function render() {
   const n = photos.length, cancels = photos.filter(p => p.cancel).length;
-  $('bar').hidden = !n && !note;
+  $('bar').hidden = !n && !note && !toast;
   $('barText').textContent = sending ? (n > cancels ? 'กำลังส่งรูป เหลือ ' + (n - cancels) : 'กำลังยกเลิกรูปที่ลบ') : n ? (n > cancels ? 'รอส่ง ' + (n - cancels) + ' รูป' : 'กำลังยกเลิกรูปที่ลบ') + (note ? ' · ' + note : '') : note;
+  if (!navigator.onLine && n) $('barText').textContent = 'ไม่มีสัญญาณ · เก็บไว้ในเครื่อง ' + n + ' รายการ จะส่งเองเมื่อมีเน็ตและเปิดแอปอยู่';
+  if (toast) $('barText').textContent = toast;
   $('barSpin').hidden = !sending; $('retry').hidden = sending || !n;
   const q = $('q').value.trim().toLowerCase(), bare = s => String(s).toLowerCase().replace(/\s/g, '');
   // ลำดับผลบ้านเลขที่: ตรงพอดี, เลขย่อย เช่น 38/1, ขึ้นต้นด้วยคำค้น
@@ -168,7 +186,12 @@ const pick = live => async e => {
 
 $('cam').onchange = pick(true); $('native').onchange = pick(false);
 
-async function send() {
+let running = Promise.resolve();
+function send() {
+  if (!sending) running = sendAll();
+  return running;
+}
+async function sendAll() {
   if (sending || !code || !navigator.onLine) return render();
   sending = true; note = '';
   try {
@@ -249,7 +272,11 @@ document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
   $('q').placeholder = { all: 'ค้นหาบ้านเลขที่ ชื่อ หรือรหัสคำร้อง', name: 'พิมพ์ชื่อหรือนามสกุล', no: 'พิมพ์บ้านเลขที่ เช่น 38 หรือ 38/1' }[mode];
   render();
-}); $('retry').onclick = send; $('refresh').onclick = async () => { await pull(); send(); };
+}); $('retry').onclick = retry;
+document.addEventListener('visibilitychange', () => { if (!document.hidden && db) send(); }); $('refresh').onclick = async () => {
+  if (!navigator.onLine) return say('ไม่มีสัญญาณ กำลังแสดงรายชื่อที่บันทึกไว้ล่าสุด');
+  await pull(); send();
+};
 $('back').onclick = () => { cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
 $('viewer').onclick = () => $('viewer').hidden = true;
 addEventListener('online', () => { send(); pull(); }); addEventListener('offline', render);

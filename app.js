@@ -440,8 +440,28 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && db
   await pull(); send();
 };
 $('back').onclick = () => history.back();
-onpopstate = () => { if (!$('viewer').hidden) { $('viewer').hidden = true; return; } if (!cur) return; cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
+onpopstate = () => { if (!$('viewer').hidden) { $('viewer').hidden = true; return; } if (!cur) return; cur = null; $('house').hidden = true; setTimeout(applyUpdate); if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
 
 addEventListener('online', () => { send(); pull(); }); addEventListener('offline', render);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+// ===== อัปเดตเวอร์ชันอัตโนมัติ =====
+$('ver').textContent = 'เวอร์ชัน ' + VERSION + ' · แตะเพื่อตรวจหาอัปเดต';
+let needReload = false, reg = null;
+// โหลดใหม่เฉพาะตอนอยู่หน้ารายชื่อ เพื่อไม่ขัดงานที่กำลังทำ
+const applyUpdate = () => { if (needReload && !cur && $('saving').hidden && $('welcome').hidden) location.reload(); };
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { needReload = true; applyUpdate(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => reg = r).catch(() => {});
+}
+const checkUpdate = () => reg && navigator.onLine ? reg.update().catch(() => {}) : Promise.resolve();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { applyUpdate(); checkUpdate(); } });
+setInterval(checkUpdate, 10 * 60000);
+$('ver').onclick = async () => {
+  if (!navigator.onLine) return say('ไม่มีสัญญาณ ยังตรวจหาอัปเดตไม่ได้');
+  say('กำลังตรวจหาเวอร์ชันใหม่...');
+  await checkUpdate();
+  if (reg && (reg.installing || reg.waiting)) say('พบเวอร์ชันใหม่ กำลังอัปเดต...');
+  else if (needReload) applyUpdate();
+  else say('เป็นเวอร์ชันล่าสุดแล้ว (' + VERSION + ')');
+};
 start().catch(e => warn('เปิดแอปไม่สำเร็จ: ' + e.message));

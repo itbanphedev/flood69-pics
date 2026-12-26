@@ -4,6 +4,11 @@ const store = (k, v) => { try { if (v === undefined) return localStorage.getItem
 let code = '';
 const device = () => { let d = store('dev'); if (!d) { d = uid() + uid(); store('dev', d); } return d; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+const ICONS = {"camera": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z\" /> <circle cx=\"12\" cy=\"13\" r=\"3\" /> </svg> ", "trash-2": "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" > <path d=\"M3 6h18\" /> <path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\" /> <path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\" /> <line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\" /> <line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\" /> </svg> "};
+const icon = (cls, name) => { const b = el('button', cls); b.innerHTML = ICONS[name]; return b; };
+const warn = text => Swal.fire({ text, icon: 'warning', confirmButtonText: 'ตกลง', confirmButtonColor: '#3b2fc9', heightAuto: false });
+const ask = async title => (await Swal.fire({ title, icon: 'question', showCancelButton: true, confirmButtonText: 'ลบ', cancelButtonText: 'ยกเลิก', confirmButtonColor: '#d12f2f', reverseButtons: true, heightAuto: false })).isConfirmed;
+const animate = () => { $('houses').classList.add('anim'); setTimeout(() => $('houses').classList.remove('anim'), 700); };
 const spin = text => { const d = el('div', 'wait'); d.append(el('i', 'spin'), el('span', '', text)); return d; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
@@ -83,10 +88,17 @@ function render() {
     return h.srv && (filter === 'all' || (filter === 'done') === !!has) && match(h);
   });
   if (q && mode !== 'name') rows.sort((a, b) => rank(a) - rank(b));
+  const mineAll = houses.filter(h => h.srv), done = mineAll.filter(h => h.sent || pending(h.id).length).length;
+  const pct = mineAll.length ? Math.floor(done * 100 / mineAll.length) : 0;
+  $('pct').textContent = pct + '%'; $('fill').style.width = pct + '%';
+  $('progText').textContent = 'มีรูปแล้ว ' + done + ' จาก ' + mineAll.length + ' หลัง';
+  $('hello').textContent = store('who') ? 'ผู้สำรวจ: ' + store('who') : '';
   $('houses').replaceChildren(...rows.slice(0, 150).map(h => {
-    const w = pending(h.id).length, card = el('div', 'card'), info = el('button', 'info'), cam = el('button', 'camBtn', '📷');
-    info.append(el('b', '', h.no + ' หมู่ ' + h.moo), el('span', '', h.name),
-      el('span', 'tag' + (w ? ' wait1' : h.sent ? ' ok' : ''), w ? 'รอส่ง ' + w : h.sent ? '✓ ' + h.sent + ' รูป' : 'ยังไม่มีรูป'));
+    const w = pending(h.id).length, card = el('div', 'card'), info = el('button', 'info'), cam = icon('camBtn', 'camera');
+    const no = el('span', 'no', h.no), txt = el('span', 'txt');
+    no.append(el('small', '', 'หมู่ ' + h.moo));
+    txt.append(el('b', '', h.name), el('small', '', h.ref), el('span', 'tag' + (w ? ' wait1' : h.sent ? ' ok' : ''), w ? 'รอส่ง ' + w : h.sent ? '✓ ' + h.sent + ' รูป' : 'ยังไม่มีรูป'));
+    info.append(no, txt);
     info.onclick = () => open_(h); cam.onclick = () => { open_(h); $('cam').click(); }; cam.setAttribute('aria-label', 'ถ่ายรูปบ้านเลขที่ ' + h.no);
     card.append(info, cam); return card;
   }));
@@ -98,11 +110,11 @@ function renderPending() {
   if (!cur) return;
   urls.forEach(URL.revokeObjectURL); urls = [];
   $('mine').replaceChildren(...pending(cur.id).map(p => {
-    const f = el('figure'), img = el('img'), del = el('button', 'del', 'ลบ');
+    const f = el('figure'), img = el('img'), del = icon('del', 'trash-2');
     img.src = URL.createObjectURL(new Blob([p.data], { type: 'image/jpeg' })); urls.push(img.src);
     img.onclick = () => view(img.src);
     del.onclick = async () => {
-      if (!confirm('ลบรูปนี้?')) return;
+      if (!await ask('ลบรูปนี้?')) return;
       const now = (await all('photos')).find(x => x.id === p.id);
       if (now && !now.started) await write('photos', s => s.delete(p.id));
       else await write('photos', s => s.put({ ...(now || p), started: true, cancel: true }));
@@ -118,20 +130,20 @@ function sentCard(h, p) {
   img.onclick = async () => {
     view('');
     try { const full = (await api({ action: 'photo', req: h.id, photoId: p.id })).src; if (!$('viewer').hidden) view(full); }
-    catch (e) { $('viewer').hidden = true; alert(e.message); }
+    catch (e) { $('viewer').hidden = true; warn(e.message); }
   };
   f.append(img, el('figcaption', '', (p.by || 'ไม่ระบุชื่อ') + ' · ' + p.time));
   if (p.mine) {
-    const del = el('button', 'del', 'ลบ');
+    const del = icon('del', 'trash-2');
     del.onclick = async () => {
-      if (!confirm('ลบรูปนี้ออกจากระบบ?')) return;
+      if (!await ask('ลบรูปนี้ออกจากระบบ?')) return;
       del.disabled = true; del.replaceChildren(el('i', 'spin'));
       try {
         await api({ action: 'delete', req: h.id, photoId: p.id });
         drop(p.id);
         const now = houses.find(x => x.id === h.id);
         if (now) { now.sent = Math.max(0, (now.sent || 0) - 1); await write('houses', s => s.put(now)); await load(); }
-      } catch (e) { del.disabled = false; del.textContent = 'ลบ'; alert(e.message); }
+      } catch (e) { del.disabled = false; del.innerHTML = ICONS['trash-2']; warn(e.message); }
     };
     f.append(del);
   }
@@ -159,10 +171,11 @@ async function gallery(from) {
 function view(src) { $('viewer').hidden = false; $('full').hidden = !src; $('full').src = src; $('viewSpin').hidden = !!src; }
 
 function open_(h) {
+  if (!cur) history.pushState({ house: 1 }, '');
   cur = h; startGps(); $('house').hidden = false; $('house').scrollTop = 0;
   $('title').textContent = 'บ้านเลขที่ ' + h.no + ' หมู่ ' + h.moo;
   $('sub').textContent = [h.name, h.ref].join(' · ');
-  $('tel').hidden = !h.phone; $('tel').href = 'tel:' + h.phone; $('tel').textContent = 'โทร ' + h.phone;
+  $('tel').hidden = !h.phone; $('tel').href = 'tel:' + h.phone;
   renderPending(); gallery(0);
 }
 
@@ -171,6 +184,7 @@ async function save(blob, house, when, live) {
   const g = live && pos && Date.now() - pos.timestamp < 180000 ? pos.coords : null;
   await write('photos', s => s.put({ id: uid(), houseId: house.id, data, by: store('who'), takenAt: when, fromCamera: live,
     lat: g && g.latitude, lng: g && g.longitude, acc: g && g.accuracy }));
+  if (navigator.vibrate) navigator.vibrate(40);
   await load(); renderPending();
 }
 
@@ -180,7 +194,7 @@ const pick = live => async e => {
   let bad = 0;
   for (const f of files) try { await save(f, house, live ? Date.now() : f.lastModified, live); } catch (x) { bad++; }
   $('saving').hidden = true;
-  if (bad) alert('บันทึกไม่สำเร็จ ' + bad + ' รูป');
+  if (bad) warn('บันทึกไม่สำเร็จ ' + bad + ' รูป');
   send();
 };
 
@@ -234,7 +248,7 @@ async function pull() {
       houses.filter(h => !keep.has(h.id)).forEach(h => s.delete(h.id));
       list.forEach(h => s.put({ ...h, srv: true }));
     });
-    $('loading').replaceChildren(); await load();
+    $('loading').replaceChildren(); await load(); animate();
   } catch (e) { $('loading').replaceChildren(el('p', '', e.message)); }
 }
 
@@ -249,7 +263,7 @@ async function start() {
   db = await req(o);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   readCode(location.hash);
-  $('boot').hidden = true;
+  $('boot').hidden = true; animate();
   await load();
   if (!code || !store('who')) {
     $('welcome').hidden = false; $('who').value = store('who'); $('link').hidden = !!code;
@@ -258,27 +272,27 @@ async function start() {
 
 $('go').onclick = async () => {
   readCode($('link').value);
-  if (!$('who').value.trim() || !code) return alert(code ? 'กรอกชื่อของคุณ' : 'กรอกชื่อ และวางลิงก์ที่ได้รับ');
+  if (!$('who').value.trim() || !code) return warn(code ? 'กรอกชื่อของคุณ' : 'กรอกชื่อ และวางลิงก์ที่ได้รับ');
   store('who', $('who').value.trim()); $('welcome').hidden = true; await pull(); send();
 };
 document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
-  filter = b.dataset.f;
+  filter = b.dataset.f; animate();
   document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
   render();
 });
 $('q').oninput = render;
-document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
-  mode = b.dataset.m;
-  document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
-  $('q').placeholder = { all: 'ค้นหาบ้านเลขที่ ชื่อ หรือรหัสคำร้อง', name: 'พิมพ์ชื่อหรือนามสกุล', no: 'พิมพ์บ้านเลขที่ เช่น 38 หรือ 38/1' }[mode];
+$('mode').onchange = () => {
+  mode = $('mode').value;
+  $('q').placeholder = mode === 'no' ? 'เช่น 38 หรือ 38/1' : mode === 'name' ? 'ชื่อหรือนามสกุล' : 'ค้นหา...';
   render();
-}); $('retry').onclick = retry;
+}; $('retry').onclick = retry;
 document.addEventListener('visibilitychange', () => { if (!document.hidden && db) send(); }); $('refresh').onclick = async () => {
   if (!navigator.onLine) return say('ไม่มีสัญญาณ กำลังแสดงรายชื่อที่บันทึกไว้ล่าสุด');
   await pull(); send();
 };
-$('back').onclick = () => { cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
+$('back').onclick = () => history.back();
+onpopstate = () => { if (!cur) return; cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
 $('viewer').onclick = () => $('viewer').hidden = true;
 addEventListener('online', () => { send(); pull(); }); addEventListener('offline', render);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
-start().catch(e => alert('เปิดแอปไม่สำเร็จ: ' + e.message));
+start().catch(e => warn('เปิดแอปไม่สำเร็จ: ' + e.message));

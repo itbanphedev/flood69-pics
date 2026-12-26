@@ -1,4 +1,4 @@
-const V = 'fl69-v7', FILES = ['./', 'index.html', 'config.js', 'app.js', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const V = 'fl69-v8', FILES = ['./', 'index.html', 'config.js', 'app.js', 'manifest.json', 'swal.js', 'thai400.woff2', 'thai600.woff2', 'latin400.woff2', 'latin600.woff2', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('fl69-') && n !== V).map(n => caches.delete(n))))));
 // ใช้ของใหม่ก่อน ถ้าช้าเกิน 3 วินาทีหรือไม่มีเน็ต ใช้ของที่เก็บไว้

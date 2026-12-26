@@ -1,46 +1,56 @@
 <!doctype html><html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>ภาพสำรวจ FL69</title><meta name="theme-color" content="#0b4f6c">
+<title>ภาพสำรวจ FL69</title><meta name="theme-color" content="#3b2fc9">
 <link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f1f6f8;color:#0f2630}
-header{position:sticky;top:0;z-index:2;background:linear-gradient(135deg,#0b4f6c,#127a8a);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-radius:0 0 22px 22px;box-shadow:0 6px 18px #0b4f6c33}
-h1{font-size:20px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}h2{margin:12px 0 0}
-input,button,.wide,.tel{font:inherit;border:0;border-radius:14px;min-height:48px;padding:8px 14px;color:inherit}
-input,.wide{color:#0f2630;width:100%;margin:5px 0;background:#fff;box-shadow:0 2px 8px #0b4f6c1a}
-button:active,.wide:active{transform:scale(.97)}button{transition:transform .1s;background:#fff}
-h1 button{background:#ffffff26;color:#fff}.chips{display:flex;gap:8px}.chips button{flex:1;min-height:40px;background:#ffffff26;color:#fff}.chips .on{background:#ffc83d;color:#0f2630;font-weight:700}
-main{max-width:640px;margin:auto;padding:12px 12px 90px}
-.card{display:flex;gap:8px;align-items:center;background:#fff;border-radius:18px;margin-bottom:10px;padding:8px;box-shadow:0 2px 10px #0b4f6c14;animation:up .25s both}
-.info{flex:1;text-align:left;display:grid;justify-items:start;padding:4px 8px}.info b{font-size:19px}
-.tag{font-size:13px;border-radius:20px;padding:1px 10px;background:#e8eef1}.ok{background:#d6f3e2;color:#11663a}.wait1{background:#ffedc2;color:#7a4d00}
-.camBtn{width:64px;height:64px;font-size:28px;background:#ffc83d;border-radius:18px}
-#bar{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;background:#0f2630;color:#fff;border-radius:16px;padding:10px 14px}
-#bar span{flex:1}#bar button{color:#0f2630;min-height:36px}
-.page{position:fixed;inset:0;overflow:auto;background:#f1f6f8;z-index:3;padding:calc(10px + env(safe-area-inset-top)) 14px 100px;animation:up .2s}
-.big{width:100%;background:#ffc83d;font-weight:700;font-size:21px;min-height:76px;margin:10px 0}
-label.wide,.tel{display:block;text-align:center;text-decoration:none;background:#fff}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}figure{margin:0;background:#fff;border-radius:14px;overflow:hidden;position:relative;animation:up .3s both}
-figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#dce6ea}figcaption{font-size:12px;padding:5px 8px}.del{position:absolute;top:6px;right:6px;min-height:34px;color:#a3201a}
-.full{position:fixed;inset:0;z-index:10;background:#000e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#full{max-width:100%;max-height:100%}label.big{background:#ffc83d;display:flex;align-items:center;justify-content:center}
-.wait{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px}
-.spin{display:inline-block;vertical-align:middle;width:24px;height:24px;border-radius:50%;border:3px solid #8fb6c0;border-top-color:#ffc83d;animation:r .8s linear infinite;flex:none}
-@keyframes r{to{transform:rotate(1turn)}}@keyframes up{from{opacity:0;transform:translateY(10px)}}
-@media(prefers-reduced-motion:reduce){.card,.page,figure{animation:none}}
+@font-face{font-family:P;font-weight:400;font-display:swap;src:url(thai400.woff2);unicode-range:U+0E00-0E7F,U+200C-200D,U+25CC}@font-face{font-family:P;font-weight:400;font-display:swap;src:url(latin400.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:P;font-weight:600;font-display:swap;src:url(thai600.woff2);unicode-range:U+0E00-0E7F,U+200C-200D,U+25CC}@font-face{font-family:P;font-weight:600;font-display:swap;src:url(latin600.woff2);unicode-range:U+0000-00FF,U+2000-206F}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}[hidden]{display:none!important}
+body{margin:0;font:15px/1.55 P,system-ui,sans-serif;background:#f4f6fb;color:#172033}
+button,input,select,.act{font:inherit;color:inherit;border:0}button,.act{cursor:pointer;transition:transform .12s;background:#fff}button:active,.act:active{transform:scale(.95)}
+svg{width:22px;height:22px;vertical-align:middle;flex:none}
+header{background:linear-gradient(140deg,#3b2fc9,#0e8fb0);color:#fff;padding:calc(16px + env(safe-area-inset-top)) 18px 46px;border-radius:0 0 30px 30px}
+.top{display:flex;justify-content:space-between;align-items:center}h1{font-size:19px;margin:0}#hello{opacity:.8;font-size:13px}
+.round{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#ffffff2b;color:#fff;flex:none;text-decoration:none}
+.prog{margin-top:14px;font-size:13px}.prog b{font-size:30px;margin-right:6px}.track{height:8px;border-radius:9px;background:#ffffff33;overflow:hidden}#fill{height:100%;width:0;background:#ffd166;border-radius:9px;transition:width .8s}
+.tools{position:sticky;top:0;z-index:2;margin-top:-30px;padding:6px 14px 8px;background:linear-gradient(transparent 30px,#f4f6fb 30px)}
+.search{display:flex;align-items:center;gap:8px;background:#fff;border-radius:18px;padding:4px 6px 4px 14px;box-shadow:0 8px 24px #2a2f7a24;color:#8089a3}
+.search input{flex:1;min-width:0;height:48px;outline:0;color:#172033;background:none}.search select{background:#eef0fa;color:#3b2fc9;border-radius:12px;height:40px;padding:0 6px;font-size:13px}
+.tabs{display:flex;background:#e6e9f4;border-radius:14px;padding:4px;margin-top:10px}.tabs button{flex:1;background:none;border-radius:11px;padding:7px 2px;font-size:13px;color:#5b6480}.tabs .on{background:#fff;color:#3b2fc9;font-weight:600;box-shadow:0 2px 8px #2a2f7a1f}
+main{max-width:640px;margin:auto;padding:4px 14px 110px}
+.card{display:flex;align-items:center;gap:10px;background:#fff;border-radius:20px;padding:10px;margin-bottom:10px;box-shadow:0 3px 14px #2a2f7a12}
+.anim .card{animation:up .35s both}.anim .card:nth-child(2){animation-delay:.05s}.anim .card:nth-child(3){animation-delay:.1s}.anim .card:nth-child(n+4){animation-delay:.15s}
+.info{flex:1;min-width:0;display:flex;gap:12px;align-items:center;text-align:left;padding:0}
+.no{min-width:62px;height:62px;padding:0 6px;border-radius:16px;background:#eef0fa;color:#3b2fc9;display:grid;place-content:center;text-align:center;font-weight:600;font-size:17px;line-height:1.2}.no small{font-size:11px;font-weight:400}
+.txt{display:grid;justify-items:start;min-width:0}.txt b{font-weight:600}.txt small{color:#8089a3;font-size:12px}
+.tag{font-size:12px;border-radius:20px;padding:1px 10px;background:#eef0f4;color:#5b6480}.ok{background:#dcf6e8;color:#0d7045}.wait1{background:#fff0c9;color:#855400}
+.camBtn{width:52px;height:52px;border-radius:16px;background:#ffd166;display:grid;place-items:center;flex:none}
+.page{position:fixed;inset:0;overflow:auto;z-index:3;background:#f4f6fb;animation:slide .25s ease-out}.page header{display:flex;gap:12px;align-items:center;padding-bottom:22px}.page header div{flex:1;min-width:0}h2{font-size:20px;margin:0}#sub{font-size:13px;opacity:.85}
+.body{max-width:640px;margin:auto;padding:16px 14px 110px}
+.acts{display:grid;grid-template-columns:2fr 1fr;gap:10px}.act{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border-radius:22px;min-height:104px;box-shadow:0 4px 16px #2a2f7a17}.act.main{background:#ffd166;font-weight:600;font-size:18px}.act.main svg{width:36px;height:36px}
+h3{font-size:15px;margin:22px 0 6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+figure{margin:0;background:#fff;border-radius:16px;overflow:hidden;position:relative;animation:pop .3s both;box-shadow:0 3px 12px #2a2f7a14}figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#e6e9f4}figcaption{font-size:11px;padding:6px 8px;color:#5b6480}
+.del{position:absolute;top:8px;right:8px;width:40px;height:40px;border-radius:50%;background:#fffffff0;color:#d12f2f;display:grid;place-items:center}
+.wide{width:100%;padding:12px;border-radius:14px}
+.full{position:fixed;inset:0;z-index:10;background:#0b0f1cf0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}#full{max-width:100%;max-height:85%}
+#welcome{background:linear-gradient(150deg,#3b2fc9,#0e8fb0)}#welcome div{width:86%;max-width:360px;text-align:center;animation:up .4s}#welcome>div>svg{width:64px;height:64px}
+#welcome input{width:100%;height:52px;border-radius:14px;padding:0 16px;margin-bottom:10px;background:#fff;color:#172033}#go{width:100%;height:54px;border-radius:14px;background:#ffd166;color:#172033;font-weight:600}
+#bar{position:fixed;z-index:6;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:616px;margin:auto;display:flex;gap:10px;align-items:center;background:#172033;color:#fff;border-radius:18px;padding:10px 14px;font-size:13px;box-shadow:0 10px 30px #0004;animation:up .25s}#bar span{flex:1}#retry{color:#172033;border-radius:12px;padding:7px 14px}
+.wait{display:flex;gap:10px;align-items:center;justify-content:center;padding:10px}.spin{display:inline-block;vertical-align:middle;width:22px;height:22px;border-radius:50%;border:3px solid #9aa3c2;border-top-color:#ffd166;animation:r .8s linear infinite;flex:none}
+.skel{height:82px;border-radius:20px;margin-bottom:10px;background:linear-gradient(100deg,#e8ebf5 40%,#f8f9fd 50%,#e8ebf5 60%) 0 0/300% 100%;animation:shine 1.2s linear infinite}
+@keyframes r{to{transform:rotate(1turn)}}@keyframes up{from{opacity:0;transform:translateY(14px)}}@keyframes pop{from{opacity:0;transform:scale(.9)}}@keyframes slide{from{transform:translateX(100%)}}@keyframes shine{from{background-position:100% 0}to{background-position:0 0}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}.spin{animation-duration:.8s!important}}
 </style></head><body>
-<header><h1>ภาพสำรวจความเสียหาย<button id="refresh" aria-label="อัปเดตรายชื่อ">⟳</button></h1>
-<div class="chips"><button data-m="all" class="on">ทั้งหมด</button><button data-m="name">ชื่อ</button><button data-m="no">บ้านเลขที่</button></div>
-<input id="q" type="search" placeholder="ค้นหาบ้านเลขที่ ชื่อ หรือรหัสคำร้อง">
-<div class="chips"><button data-f="all" class="on">ทั้งหมด</button><button data-f="todo">ยังไม่มีรูป</button><button data-f="done">มีรูปแล้ว</button></div></header>
-<main><div id="boot" class="wait"><i class="spin"></i>กำลังเปิดแอป...</div><div id="loading"></div><div id="houses"></div></main>
-<div id="house" class="page" hidden><button id="back">‹ กลับ</button><h2 id="title"></h2><div id="sub"></div>
-<a id="tel" class="tel"></a><label class="wide big">📷 ถ่ายรูป<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
-<label class="wide">🖼 เลือกจากอัลบั้ม<input id="native" type="file" accept="image/*" multiple hidden></label>
-<div id="mine" class="grid"></div><h3>รูปในระบบ</h3><div id="sent" class="grid"></div><div id="more"></div></div>
+<header><div class="top"><div><h1>ภาพสำรวจความเสียหาย</h1><div id="hello"></div></div><button id="refresh" class="round" aria-label="อัปเดตรายชื่อ"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /> </svg> </button></div>
+<div class="prog"><b id="pct">0%</b><span id="progText"></span><div class="track"><div id="fill"></div></div></div></header>
+<div class="tools"><label class="search"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <circle cx="11" cy="11" r="8" /> <path d="m21 21-4.3-4.3" /> </svg> <input id="q" type="search" placeholder="ค้นหา..."><select id="mode" aria-label="ค้นหาจาก"><option value="all">ทั้งหมด</option><option value="name">ชื่อ</option><option value="no">บ้านเลขที่</option></select></label>
+<div class="tabs"><button data-f="all" class="on">ทุกหลัง</button><button data-f="todo">ยังไม่มีรูป</button><button data-f="done">มีรูปแล้ว</button></div></div>
+<main><div id="boot"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div><div id="loading"></div><div id="houses" class="anim"></div></main>
+<div id="house" class="page" hidden><header><button id="back" class="round" aria-label="กลับ"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="m12 19-7-7 7-7" /> <path d="M19 12H5" /> </svg> </button><div><h2 id="title"></h2><div id="sub"></div></div><a id="tel" class="round" aria-label="โทร"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /> </svg> </a></header>
+<div class="body"><div class="acts"><label class="act main"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" /> <circle cx="12" cy="13" r="3" /> </svg> ถ่ายรูป<input id="cam" type="file" accept="image/*" capture="environment" hidden></label><label class="act"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <rect width="18" height="18" x="3" y="3" rx="2" ry="2" /> <circle cx="9" cy="9" r="2" /> <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21" /> </svg> อัลบั้ม<input id="native" type="file" accept="image/*" multiple hidden></label></div>
+<div id="mine" class="grid" style="margin-top:14px"></div><h3>รูปในระบบ</h3><div id="sent" class="grid"></div><div id="more"></div></div></div>
 <div id="viewer" class="full" hidden><div id="viewSpin" class="wait"><i class="spin"></i>กำลังโหลดรูป...</div><img id="full" alt="รูปขยาย"><p>แตะเพื่อปิด</p></div>
 <div id="saving" class="full" hidden><i class="spin"></i><p>กำลังบันทึกรูป...</p></div>
-<div id="welcome" class="full" hidden><div style="width:86%"><h2>ยินดีต้อนรับ</h2><input id="who" placeholder="ชื่อของคุณ" style="color:#000"><input id="link" placeholder="วางลิงก์ที่ได้รับ" style="color:#000"><button id="go" class="big">เริ่มใช้งาน</button></div></div>
+<div id="welcome" class="full" hidden><div><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" > <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" /> <path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /> </svg> <h2>ยินดีต้อนรับ</h2><p>กรอกชื่อครั้งเดียว แล้วเริ่มสำรวจได้เลย</p><input id="who" placeholder="ชื่อของคุณ"><input id="link" placeholder="วางลิงก์ที่ได้รับ"><button id="go">เริ่มใช้งาน</button></div></div>
 <div id="bar" hidden><i id="barSpin" class="spin"></i><span id="barText" role="status"></span><button id="retry">ลองส่ง</button></div>
-<script src="config.js"></script><script src="app.js"></script></body></html>
+<script src="swal.js"></script><script src="config.js"></script><script src="app.js"></script></body></html>

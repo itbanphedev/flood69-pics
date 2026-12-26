@@ -48,12 +48,12 @@ async function api(body) {
 }
 
 async function load() { houses = await all('houses'); photos = await all('photos'); render(); }
-const pending = id => photos.filter(p => p.houseId === id);
+const pending = id => photos.filter(p => p.houseId === id && !p.cancel);
 
 function render() {
-  const n = photos.length;
+  const n = photos.length, cancels = photos.filter(p => p.cancel).length;
   $('bar').hidden = !n && !note;
-  $('barText').textContent = sending ? 'กำลังส่งรูป เหลือ ' + n : n ? 'รอส่ง ' + n + ' รูป' + (note ? ' · ' + note : '') : note;
+  $('barText').textContent = sending ? (n > cancels ? 'กำลังส่งรูป เหลือ ' + (n - cancels) : 'กำลังยกเลิกรูปที่ลบ') : n ? (n > cancels ? 'รอส่ง ' + (n - cancels) + ' รูป' : 'กำลังยกเลิกรูปที่ลบ') + (note ? ' · ' + note : '') : note;
   $('barSpin').hidden = !sending; $('retry').hidden = sending || !n;
   const q = $('q').value.trim().toLowerCase();
   const rows = houses.filter(h => {
@@ -78,7 +78,13 @@ function renderPending() {
     const f = el('figure'), img = el('img'), del = el('button', 'del', 'ลบ');
     img.src = URL.createObjectURL(new Blob([p.data], { type: 'image/jpeg' })); urls.push(img.src);
     img.onclick = () => view(img.src);
-    del.onclick = async () => { if (confirm('ลบรูปนี้?')) { await write('photos', s => s.delete(p.id)); await load(); renderPending(); } };
+    del.onclick = async () => {
+      if (!confirm('ลบรูปนี้?')) return;
+      const now = (await all('photos')).find(x => x.id === p.id);
+      if (now && !now.started) await write('photos', s => s.delete(p.id));
+      else await write('photos', s => s.put({ ...(now || p), started: true, cancel: true }));
+      await load(); renderPending(); send();
+    };
     f.append(img, el('figcaption', '', 'รอส่ง'), del); return f;
   }));
 }
@@ -162,11 +168,22 @@ async function send() {
   sending = true; note = '';
   try {
     const tried = new Set();
-    for (let p; (p = (await all('photos')).find(x => !tried.has(x.id) && houses.some(h => h.id === x.houseId && h.srv)));) {
-      tried.add(p.id); render();
-      const { data, houseId, id, ...info } = p;
+    for (let p; (p = (await all('photos')).find(x => !tried.has(x.id + !!x.cancel) && houses.some(h => h.id === x.houseId && h.srv)));) {
+      tried.add(p.id + !!p.cancel); render();
+      const { data, houseId, id, started, cancel, ...info } = p;
+      const find = async () => (await all('photos')).find(x => x.id === id);
+      if (cancel) {
+        await api({ action: 'delete', req: houseId, photoId: id });
+        await write('photos', s => s.delete(id));
+        const h = houses.find(x => x.id === houseId);
+        if (document.querySelector('[data-id="' + id + '"]')) { drop(id); h.sent = Math.max(0, (h.sent || 0) - 1); await write('houses', s => s.put(h)); }
+        await load(); continue;
+      }
+      if (!await find()) continue;
+      await write('photos', s => s.put({ ...p, started: true }));
       const out = await api({ action: 'upload', req: houseId, photoId: id, data: await toBase64(data), ...info });
       if (out.skip) { note = out.message; continue; }
+      if ((await find() || {}).cancel) { await load(); continue; }   // ถูกลบระหว่างส่ง รอบถัดไปจะสั่งลบในระบบ
       const h = houses.find(x => x.id === houseId); h.sent = (h.sent || 0) + 1;
       await write('houses', s => s.put(h)); await write('photos', s => s.delete(id));
       await load();

@@ -2,6 +2,7 @@ const $ = id => document.getElementById(id);
 let db, houses = [], photos = [], cur = null, filter = 'all', pos = null, watch = null, stream = null, sending = false, note = '', urls = [];
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
 let code = '';
+const device = () => { let d = store('dev'); if (!d) { d = uid() + uid(); store('dev', d); } return d; };
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
 const spin = text => { const d = el('div', 'wait'); d.append(el('i', 'spin'), el('span', '', text)); return d; };
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -40,7 +41,7 @@ const toBase64 = buf => new Promise((ok, no) => {
 
 async function api(body) {
   let out;
-  try { out = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ ...body, code }), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined })).json(); }
+  try { out = await (await fetch(API_URL, { method: 'POST', body: JSON.stringify({ ...body, code, dev: device(), me: store('who') }), signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined })).json(); }
   catch (e) { throw new Error('เชื่อมต่อไม่ได้ จะลองใหม่เมื่อมีสัญญาณ'); }
   if (!out.ok && !out.skip) throw new Error(out.message);
   return out;
@@ -63,7 +64,7 @@ function render() {
     const w = pending(h.id).length, card = el('div', 'card'), info = el('button', 'info'), cam = el('button', 'camBtn', '📷');
     info.append(el('b', '', h.no + ' หมู่ ' + h.moo), el('span', '', h.name),
       el('span', 'tag' + (w ? ' wait1' : h.sent ? ' ok' : ''), w ? 'รอส่ง ' + w : h.sent ? '✓ ' + h.sent + ' รูป' : 'ยังไม่มีรูป'));
-    info.onclick = () => open_(h); cam.onclick = () => { open_(h); shoot(); }; cam.setAttribute('aria-label', 'ถ่ายรูปบ้านเลขที่ ' + h.no);
+    info.onclick = () => open_(h); cam.onclick = () => { open_(h); $('cam').click(); }; cam.setAttribute('aria-label', 'ถ่ายรูปบ้านเลขที่ ' + h.no);
     card.append(info, cam); return card;
   }));
   if (!rows.length) $('houses').append(el('p', '', houses.length ? 'ไม่พบบ้านตามที่ค้นหา' : 'ยังไม่มีรายชื่อบ้าน'));
@@ -82,6 +83,32 @@ function renderPending() {
   }));
 }
 
+const drop = id => document.querySelectorAll('[data-id="' + id + '"]').forEach(x => x.remove());
+function sentCard(h, p) {
+  const f = el('figure'), img = el('img'); f.dataset.id = p.id; img.src = p.src; img.alt = 'ภาพความเสียหาย';
+  img.onclick = async () => {
+    view('');
+    try { const full = (await api({ action: 'photo', req: h.id, photoId: p.id })).src; if (!$('viewer').hidden) view(full); }
+    catch (e) { $('viewer').hidden = true; alert(e.message); }
+  };
+  f.append(img, el('figcaption', '', (p.by || 'ไม่ระบุชื่อ') + ' · ' + p.time));
+  if (p.mine) {
+    const del = el('button', 'del', 'ลบ');
+    del.onclick = async () => {
+      if (!confirm('ลบรูปนี้ออกจากระบบ?')) return;
+      del.disabled = true; del.replaceChildren(el('i', 'spin'));
+      try {
+        await api({ action: 'delete', req: h.id, photoId: p.id });
+        drop(p.id);
+        const now = houses.find(x => x.id === h.id);
+        if (now) { now.sent = Math.max(0, (now.sent || 0) - 1); await write('houses', s => s.put(now)); await load(); }
+      } catch (e) { del.disabled = false; del.textContent = 'ลบ'; alert(e.message); }
+    };
+    f.append(del);
+  }
+  return f;
+}
+
 async function gallery(from) {
   const h = cur, box = $('sent');
   if (!from) box.replaceChildren();
@@ -89,15 +116,7 @@ async function gallery(from) {
   try {
     const r = await api({ action: 'photos', req: h.id, from });
     if (cur !== h) return;
-    box.append(...r.items.map(p => {
-      const f = el('figure'), img = el('img'); img.src = p.src; img.alt = 'ภาพความเสียหาย';
-      img.onclick = async () => {
-        view('');
-        try { const full = (await api({ action: 'photo', req: h.id, photoId: p.id })).src; if (!$('viewer').hidden) view(full); }
-        catch (e) { $('viewer').hidden = true; alert(e.message); }
-      };
-      f.append(img, el('figcaption', '', (p.by || 'ไม่ระบุชื่อ') + ' · ' + p.time)); return f;
-    }));
+    r.items.forEach(p => { drop(p.id); box.append(sentCard(h, p)); });
     h.sent = r.total; await write('houses', s => s.put(h));
     const next = from + r.items.length, more = el('button', 'wide', 'ดูเพิ่มเติม');
     more.onclick = () => gallery(next);
@@ -118,47 +137,25 @@ function open_(h) {
   renderPending(); gallery(0);
 }
 
-async function shoot() {
-  if (!navigator.mediaDevices) return $('native').click();
-  $('camera').hidden = false; $('count').textContent = ''; $('camWait').hidden = false; $('snap').disabled = true;
-  try {
-    const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } } });
-    if ($('camera').hidden) return s.getTracks().forEach(t => t.stop());
-    stream = s; $('video').srcObject = s; await $('video').play();
-    $('camWait').hidden = true; $('snap').disabled = false;
-  } catch (e) { closeCam(); alert('เปิดกล้องในแอปไม่ได้ ใช้ปุ่ม "กล้องของเครื่อง / อัลบั้ม" แทนได้'); }
-}
-function closeCam() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('camera').hidden = true; send(); }
-
 async function save(blob, house, when, live) {
   const data = await shrink(blob);
-  const g = live && pos && Date.now() - pos.timestamp < 120000 ? pos.coords : null;
+  const g = live && pos && Date.now() - pos.timestamp < 180000 ? pos.coords : null;
   await write('photos', s => s.put({ id: uid(), houseId: house.id, data, by: store('who'), takenAt: when, fromCamera: live,
     lat: g && g.latitude, lng: g && g.longitude, acc: g && g.accuracy }));
   await load(); renderPending();
 }
 
-let shots = 0;
-$('snap').onclick = () => {
-  const v = $('video'), c = document.createElement('canvas'), house = cur;
-  c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
-  $('flash').classList.remove('on'); void $('flash').offsetWidth; $('flash').classList.add('on');
-  $('count').replaceChildren(spin('กำลังบันทึก...'));
-  c.toBlob(async b => {
-    try { await save(b, house, Date.now(), true); $('count').textContent = 'ถ่ายแล้ว ' + (++shots) + ' รูป'; }
-    catch (e) { $('count').textContent = 'บันทึกไม่สำเร็จ ถ่ายใหม่'; }
-  }, 'image/jpeg', 0.9);
-};
-
-$('native').onchange = async e => {
+const pick = live => async e => {
   const files = [...e.target.files], house = cur; e.target.value = '';
   $('saving').hidden = false;
   let bad = 0;
-  for (const f of files) try { await save(f, house, f.lastModified, false); } catch (x) { bad++; }
+  for (const f of files) try { await save(f, house, live ? Date.now() : f.lastModified, live); } catch (x) { bad++; }
   $('saving').hidden = true;
   if (bad) alert('บันทึกไม่สำเร็จ ' + bad + ' รูป');
   send();
 };
+
+$('cam').onchange = pick(true); $('native').onchange = pick(false);
 
 async function send() {
   if (sending || !code || !navigator.onLine) return render();
@@ -173,6 +170,11 @@ async function send() {
       const h = houses.find(x => x.id === houseId); h.sent = (h.sent || 0) + 1;
       await write('houses', s => s.put(h)); await write('photos', s => s.delete(id));
       await load();
+      if (cur && cur.id === houseId) {
+        renderPending(); drop(id);
+        $('sent').prepend(sentCard(h, { id, by: info.by, time: new Date(info.takenAt).toLocaleString('th-TH'), mine: true, src: URL.createObjectURL(new Blob([data], { type: 'image/jpeg' })) }));
+        if ($('more').textContent === 'ยังไม่มีรูปในระบบ') $('more').replaceChildren();
+      }
     }
   } catch (e) { note = e.message; }
   sending = false; await load(); renderPending();
@@ -221,7 +223,7 @@ document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
 });
 $('q').oninput = render; $('retry').onclick = send; $('refresh').onclick = async () => { await pull(); send(); };
 $('back').onclick = () => { cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
-$('shoot').onclick = () => { shots = 0; shoot(); }; $('done').onclick = closeCam; $('viewer').onclick = () => $('viewer').hidden = true;
+$('viewer').onclick = () => $('viewer').hidden = true;
 addEventListener('online', () => { send(); pull(); }); addEventListener('offline', render);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 start().catch(e => alert('เปิดแอปไม่สำเร็จ: ' + e.message));

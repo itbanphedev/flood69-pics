@@ -24,13 +24,10 @@ label.wide,.tel{display:block;text-align:center;text-decoration:none;background:
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}figure{margin:0;background:#fff;border-radius:14px;overflow:hidden;position:relative;animation:up .3s both}
 figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#dce6ea}figcaption{font-size:12px;padding:5px 8px}.del{position:absolute;top:6px;right:6px;min-height:34px;color:#a3201a}
 .full{position:fixed;inset:0;z-index:10;background:#000e;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center}
-#full{max-width:100%;max-height:100%}video{flex:1;min-height:0;width:100%;object-fit:contain}
-.controls{width:100%;display:grid;grid-template-columns:1fr 90px 1fr;align-items:center;gap:10px;padding:14px 14px calc(14px + env(safe-area-inset-bottom));text-align:center}
-#snap{width:80px;height:80px;border-radius:50%;border:6px solid #ffc83d;justify-self:center}#snap:disabled{opacity:.3}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.on{animation:flash .3s}
+#full{max-width:100%;max-height:100%}label.big{background:#ffc83d;display:flex;align-items:center;justify-content:center}
 .wait{display:flex;gap:10px;align-items:center;justify-content:center;padding:8px}
 .spin{width:24px;height:24px;border-radius:50%;border:3px solid #8fb6c0;border-top-color:#ffc83d;animation:r .8s linear infinite;flex:none}
-@keyframes r{to{transform:rotate(1turn)}}@keyframes up{from{opacity:0;transform:translateY(10px)}}@keyframes flash{from{opacity:.9}}
+@keyframes r{to{transform:rotate(1turn)}}@keyframes up{from{opacity:0;transform:translateY(10px)}}
 @media(prefers-reduced-motion:reduce){.card,.page,figure{animation:none}}
 </style></head><body>
 <header><h1>ภาพสำรวจความเสียหาย<button id="refresh" aria-label="อัปเดตรายชื่อ">⟳</button></h1>
@@ -38,11 +35,9 @@ figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background
 <div class="chips"><button data-f="all" class="on">ทั้งหมด</button><button data-f="todo">ยังไม่มีรูป</button><button data-f="done">มีรูปแล้ว</button></div></header>
 <main><div id="boot" class="wait"><i class="spin"></i>กำลังเปิดแอป...</div><div id="loading"></div><div id="houses"></div></main>
 <div id="house" class="page" hidden><button id="back">‹ กลับ</button><h2 id="title"></h2><div id="sub"></div>
-<a id="tel" class="tel"></a><button id="shoot" class="big">📷 ถ่ายรูป</button>
-<label class="wide">กล้องของเครื่อง / อัลบั้ม<input id="native" type="file" accept="image/*" multiple hidden></label>
+<a id="tel" class="tel"></a><label class="wide big">📷 ถ่ายรูป<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+<label class="wide">🖼 เลือกจากอัลบั้ม<input id="native" type="file" accept="image/*" multiple hidden></label>
 <div id="mine" class="grid"></div><h3>รูปในระบบ</h3><div id="sent" class="grid"></div><div id="more"></div></div>
-<div id="camera" class="full" hidden><video id="video" playsinline muted></video><div id="camWait" class="wait"><i class="spin"></i>กำลังเปิดกล้อง...</div><div id="flash"></div>
-<div class="controls"><div id="count"></div><button id="snap" aria-label="ถ่าย"></button><button id="done">เสร็จ</button></div></div>
 <div id="viewer" class="full" hidden><div id="viewSpin" class="wait"><i class="spin"></i>กำลังโหลดรูป...</div><img id="full" alt="รูปขยาย"><p>แตะเพื่อปิด</p></div>
 <div id="saving" class="full" hidden><i class="spin"></i><p>กำลังบันทึกรูป...</p></div>
 <div id="welcome" class="full" hidden><div style="width:86%"><h2>ยินดีต้อนรับ</h2><input id="who" placeholder="ชื่อของคุณ" style="color:#000"><input id="link" placeholder="วางลิงก์ที่ได้รับ" style="color:#000"><button id="go" class="big">เริ่มใช้งาน</button></div></div>

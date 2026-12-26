@@ -8,7 +8,7 @@ body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#f1f6f8;color:#0f263
 header{position:sticky;top:0;z-index:2;background:linear-gradient(135deg,#0b4f6c,#127a8a);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;border-radius:0 0 22px 22px;box-shadow:0 6px 18px #0b4f6c33}
 h1{font-size:20px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}h2{margin:12px 0 0}
 input,button,.wide,.tel{font:inherit;border:0;border-radius:14px;min-height:48px;padding:8px 14px;color:inherit}
-input,.wide{width:100%;margin:5px 0;background:#fff;box-shadow:0 2px 8px #0b4f6c1a}
+input,.wide{color:#0f2630;width:100%;margin:5px 0;background:#fff;box-shadow:0 2px 8px #0b4f6c1a}
 button:active,.wide:active{transform:scale(.97)}button{transition:transform .1s;background:#fff}
 h1 button{background:#ffffff26;color:#fff}.chips{display:flex;gap:8px}.chips button{flex:1;min-height:40px;background:#ffffff26;color:#fff}.chips .on{background:#ffc83d;color:#0f2630;font-weight:700}
 main{max-width:640px;margin:auto;padding:12px 12px 90px}
@@ -31,6 +31,7 @@ figure img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background
 @media(prefers-reduced-motion:reduce){.card,.page,figure{animation:none}}
 </style></head><body>
 <header><h1>ภาพสำรวจความเสียหาย<button id="refresh" aria-label="อัปเดตรายชื่อ">⟳</button></h1>
+<div class="chips"><button data-m="all" class="on">ทั้งหมด</button><button data-m="name">ชื่อ</button><button data-m="no">บ้านเลขที่</button></div>
 <input id="q" type="search" placeholder="ค้นหาบ้านเลขที่ ชื่อ หรือรหัสคำร้อง">
 <div class="chips"><button data-f="all" class="on">ทั้งหมด</button><button data-f="todo">ยังไม่มีรูป</button><button data-f="done">มีรูปแล้ว</button></div></header>
 <main><div id="boot" class="wait"><i class="spin"></i>กำลังเปิดแอป...</div><div id="loading"></div><div id="houses"></div></main>

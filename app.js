@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-let db, houses = [], photos = [], cur = null, filter = 'all', pos = null, watch = null, stream = null, sending = false, note = '', urls = [];
+let db, houses = [], photos = [], cur = null, filter = 'all', mode = 'all', pos = null, watch = null, stream = null, sending = false, note = '', urls = [];
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch (e) { return ''; } };
 let code = '';
 const device = () => { let d = store('dev'); if (!d) { d = uid() + uid(); store('dev', d); } return d; };
@@ -55,11 +55,16 @@ function render() {
   $('bar').hidden = !n && !note;
   $('barText').textContent = sending ? (n > cancels ? 'กำลังส่งรูป เหลือ ' + (n - cancels) : 'กำลังยกเลิกรูปที่ลบ') : n ? (n > cancels ? 'รอส่ง ' + (n - cancels) + ' รูป' : 'กำลังยกเลิกรูปที่ลบ') + (note ? ' · ' + note : '') : note;
   $('barSpin').hidden = !sending; $('retry').hidden = sending || !n;
-  const q = $('q').value.trim().toLowerCase();
+  const q = $('q').value.trim().toLowerCase(), bare = s => String(s).toLowerCase().replace(/\s/g, '');
+  // ลำดับผลบ้านเลขที่: ตรงพอดี, เลขย่อย เช่น 38/1, ขึ้นต้นด้วยคำค้น
+  const rank = h => { const no = bare(h.no), k = bare(q); return no === k ? 0 : no.startsWith(k + '/') ? 1 : no.startsWith(k) ? 2 : 3; };
+  const match = h => !q || (mode === 'no' ? rank(h) < 3 : mode === 'name' ? bare(h.name).includes(bare(q))
+    : [h.ref, h.name, 'บ้านเลขที่ ' + h.no, 'หมู่ ' + h.moo].join(' ').toLowerCase().includes(q));
   const rows = houses.filter(h => {
     const has = h.sent || pending(h.id).length;
-    return h.srv && (filter === 'all' || (filter === 'done') === !!has) && [h.ref, h.name, 'บ้านเลขที่ ' + h.no, 'หมู่ ' + h.moo].join(' ').toLowerCase().includes(q);
+    return h.srv && (filter === 'all' || (filter === 'done') === !!has) && match(h);
   });
+  if (q && mode !== 'name') rows.sort((a, b) => rank(a) - rank(b));
   $('houses').replaceChildren(...rows.slice(0, 150).map(h => {
     const w = pending(h.id).length, card = el('div', 'card'), info = el('button', 'info'), cam = el('button', 'camBtn', '📷');
     info.append(el('b', '', h.no + ' หมู่ ' + h.moo), el('span', '', h.name),
@@ -238,7 +243,13 @@ document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
   document.querySelectorAll('[data-f]').forEach(x => x.classList.toggle('on', x === b));
   render();
 });
-$('q').oninput = render; $('retry').onclick = send; $('refresh').onclick = async () => { await pull(); send(); };
+$('q').oninput = render;
+document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+  mode = b.dataset.m;
+  document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
+  $('q').placeholder = { all: 'ค้นหาบ้านเลขที่ ชื่อ หรือรหัสคำร้อง', name: 'พิมพ์ชื่อหรือนามสกุล', no: 'พิมพ์บ้านเลขที่ เช่น 38 หรือ 38/1' }[mode];
+  render();
+}); $('retry').onclick = send; $('refresh').onclick = async () => { await pull(); send(); };
 $('back').onclick = () => { cur = null; $('house').hidden = true; if (watch !== null) navigator.geolocation.clearWatch(watch); watch = null; render(); };
 $('viewer').onclick = () => $('viewer').hidden = true;
 addEventListener('online', () => { send(); pull(); }); addEventListener('offline', render);
